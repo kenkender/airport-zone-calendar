@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>ปฏิทินโซนสนามบิน</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Kanit", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(120deg, #ffb8e1, #e2e9ff, #aed3fd);
+      background-size: 200% 200%;
+      animation: gradientShift 18s ease-in-out infinite;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mix-blend-mode: screen;
+      opacity: 0.5;
+      animation: gridPulse 10s ease-in-out infinite alternate;
+    }
+
+    h1 {
+      text-align: center;
+      color: #ff6699;
+      margin-bottom: 10px;
+    }
+
+    .app-container {
+      max-width: 1160px;
+      margin: 0 auto;
+      background: #ffffffcc;
+      padding: 20px;
+      border-radius: 18px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+      backdrop-filter: blur(6px);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .controls-left,
+    .controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    label {
+      font-size: 14px;
+    }
+
+    input[type="month"],
+    input[type="text"] {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid #ffd1e1;
+      min-width: 160px;
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease;
+    }
+
+    button.primary {
+      background: #ff8fb3;
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(255, 143, 179, 0.4);
+    }
+
+    button.secondary {
+      background: #a3d8ff;
+      color: #16425b;
+      box-shadow: 0 4px 10px rgba(163, 216, 255, 0.4);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Calendar */
+    .main-content {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .calendar-section {
+      flex: 1 1 720px;
+      min-width: 0;
+    }
+
+    .holiday-panel {
+      flex: 0 0 260px;
+      margin-top: 20px; /* ปรับตรงนี้ให้ตำแหน่งลงมาเสมอปฏิทิน */
+      background: #fff7fb;
+      border: 1px solid #ffd6e8;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    .holiday-panel h3 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      color: #c2185b;
+    }
+
+    .holiday-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      color: #444;
+    }
+
+    .holiday-item-date {
+      font-weight: 700;
+      color: #ff4081;
+      margin-right: 6px;
+      white-space: nowrap;
+    }
+
+    .calendar {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .calendar thead {
+      background: #ffb6c1;
+      color: #000000;
+    }
+
+    .calendar th,
+    .calendar td {
+      width: 14.285%;
+      border: 1px solid #ffe4f0;
+      vertical-align: top;
+      padding: 6px;
+      min-height: 100px;
+      min-width: 118px;
+    }
+
+    .calendar td {
+      height: 90px;
+    }
+
+    .calendar td {
+      cursor: pointer;
+    }
+
+    .calendar th {
+      text-align: center;
+      padding: 8px 0;
+      font-weight: 600;
+    }
+
+    .day-cell-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 10px;
+      height: 100%;
+      padding: 10px 10px 14px 10px;
+      text-align: center;
+    }
+
+    .day-zone {
+      font-weight: 600;
+      font-size: 15px;
+      color: #ff4081;
+    }
+
+    .custom-entry {
+      color: #2962ff;
+    }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .day-date {
+      font-size: 14px;
+      color: #777;
+    }
+
+    .holiday-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #ffe0e0;
+      font-size: 11px;
+      color: #c62828;
+    }
+
+    .holiday {
+      background: transparent;
+    }
+
+    .saturday {
+      background: #fcd3e6;
+    }
+
+    .empty-day {
+      background: #fafafa;
+    }
+
+    .calendar-caption {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 16px;
+      color: #ff6699;
+      font-weight: 600;
+    }
+
+    .calendar-hint {
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+      margin-top: 6px;
+    }
+
+    @media (max-width: 768px) {
+      .controls {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .calendar th,
+      .calendar td {
+        padding: 4px;
+        min-width: auto;
+        min-height: 90px;
+      }
+
+      .calendar td {
+        height: 100px;
+      }
+
+      .day-zone {
+        font-size: 12px;
+      }
+
+      .holiday-panel {
+        flex: 1 1 100%;
+      }
+    }
+
+    @keyframes gradientShift {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    @keyframes gridPulse {
+      0% {
+        opacity: 0.4;
+      }
+      100% {
+        opacity: 0.65;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>🛫 ปฏิทินโซนการปฏิบัติงานสนามบิน</h1>
+  <div class="app-container">
+    <div class="controls">
+      <div class="controls-left">
+        <label>
+          เดือนที่ต้องการดู:
+          <input type="month" id="monthPicker" />
+        </label>
+        <button class="secondary" id="prevMonthBtn">◀ เดือนก่อนหน้า</button>
+        <button class="secondary" id="nextMonthBtn">เดือนถัดไป ▶</button>
+      </div>
+      <div class="controls-right">
+        <button class="primary" id="generateBtn">✨ สร้างตารางเดือนนี้</button>
+        <button class="secondary" id="downloadImgBtn">⬇ ดาวน์โหลดรูป</button>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="calendar-section">
+        <div class="calendar-caption" id="calendarCaption"></div>
+        <div class="calendar-hint">คลิกที่วันเพื่อกรอกหรือแก้ไขจุดที่ปฏิบัติงาน</div>
+        <table class="calendar">
+          <thead>
+            <tr>
+              <th>อา</th>
+              <th>จ</th>
+              <th>อ</th>
+              <th>พ</th>
+              <th>พฤ</th>
+              <th>ศ</th>
+              <th>ส</th>
+            </tr>
+          </thead>
+          <tbody id="calendarBody">
+            <!-- จะถูกเติมด้วย JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <aside class="holiday-panel">
+        <h3>วันสำคัญในเดือนนี้</h3>
+        <ul class="holiday-list" id="holidayList">
+          <!-- เติมด้วย JS -->
+        </ul>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const thaiMonthsShort = [
+      "ม.ค.",
+      "ก.พ.",
+      "มี.ค.",
+      "เม.ย.",
+      "พ.ค.",
+      "มิ.ย.",
+      "ก.ค.",
+      "ส.ค.",
+      "ก.ย.",
+      "ต.ค.",
+      "พ.ย.",
+      "ธ.ค."
+    ];
+
+    // ตัวอย่างวันหยุด (ควรเพิ่มให้ครบปีในโปรเจกต์จริง)
+    // วันหยุดราชการ/นักขัตฤกษ์ไทย ปี 2025 (ปรับเพิ่มได้ตามต้องการ)
+    const thaiHolidays = {
+      "2025-01-01": "วันขึ้นปีใหม่",
+      "2025-02-11": "มาฆบูชา",
+      "2025-04-06": "วันจักรี",
+      "2025-04-07": "ชดเชยวันจักรี",
+      "2025-04-13": "วันสงกรานต์",
+      "2025-04-14": "วันสงกรานต์",
+      "2025-04-15": "วันสงกรานต์",
+      "2025-05-01": "วันแรงงานแห่งชาติ",
+      "2025-05-05": "วันฉัตรมงคล",
+      "2025-06-09": "วิสาขบูชา",
+      "2025-07-08": "อาสาฬหบูชา",
+      "2025-07-09": "เข้าพรรษา",
+      "2025-07-28": "วันเฉลิมพระชนมพรรษารัชกาลที่ 10",
+      "2025-08-12": "วันแม่แห่งชาติ",
+      "2025-10-13": "วันคล้ายวันสวรรคตรัชกาลที่ 9",
+      "2025-10-23": "วันปิยมหาราช",
+      "2025-12-05": "วันพ่อแห่งชาติ",
+      "2025-12-10": "วันรัฐธรรมนูญ",
+      "2025-12-31": "วันสิ้นปี"
+    };
+
+    // วันหยุดสากล ปี 2025 (ตัวอย่าง สามารถปรับแก้/เพิ่มเติมได้)
+    const internationalHolidays = {
+      "2025-01-01": "New Year's Day",
+      "2025-03-08": "International Women's Day",
+      "2025-04-22": "Earth Day",
+      "2025-05-01": "International Workers' Day",
+      "2025-06-05": "World Environment Day",
+      "2025-10-24": "United Nations Day",
+      "2025-12-25": "Christmas Day",
+      "2025-12-31": "New Year's Eve"
+    };
+
+    const STORAGE_KEY = "airport-calendar-state";
+
+    let zones = ["Row/W", "Zone 2 West", "Zone 3 East", "Z1"];
+    const customEntries = {};
+
+    const monthPicker = document.getElementById("monthPicker");
+    const prevMonthBtn = document.getElementById("prevMonthBtn");
+    const nextMonthBtn = document.getElementById("nextMonthBtn");
+    const generateBtn = document.getElementById("generateBtn");
+    const downloadImgBtn = document.getElementById("downloadImgBtn");
+    const calendarBody = document.getElementById("calendarBody");
+    const calendarCaption = document.getElementById("calendarCaption");
+    const holidayList = document.getElementById("holidayList");
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const state = JSON.parse(raw);
+        if (Array.isArray(state.zones) && state.zones.length > 0) {
+          zones = state.zones;
+        }
+        if (state.customEntries && typeof state.customEntries === "object") {
+          Object.assign(customEntries, state.customEntries);
+        }
+        if (state.month) {
+          monthPicker.value = state.month;
+        }
+      } catch (err) {
+        console.warn("Failed to load state", err);
+      }
+    }
+
+    function saveState() {
+      try {
+        const payload = {
+          zones,
+          customEntries,
+          month: monthPicker.value
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn("Failed to save state", err);
+      }
+    }
+
+    function getHolidayNames(isoDate) {
+      const names = [];
+      if (thaiHolidays[isoDate]) names.push(thaiHolidays[isoDate]);
+      if (internationalHolidays[isoDate]) names.push(internationalHolidays[isoDate]);
+      return names;
+    }
+
+    function init() {
+      loadState();
+      if (!monthPicker.value) {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, "0");
+        monthPicker.value = `${yyyy}-${mm}`;
+      }
+      generateCalendar();
+    }
+
+    function changeMonth(delta) {
+      if (!monthPicker.value) return;
+      const [yearStr, monthStr] = monthPicker.value.split("-");
+      let year = parseInt(yearStr, 10);
+      let month = parseInt(monthStr, 10);
+
+      month += delta;
+      if (month < 1) {
+        month = 12;
+        year -= 1;
+      } else if (month > 12) {
+        month = 1;
+        year += 1;
+      }
+
+      monthPicker.value = `${year}-${String(month).padStart(2, "0")}`;
+      saveState();
+      generateCalendar();
+    }
+
+    function generateCalendar() {
+      calendarBody.innerHTML = "";
+      holidayList.innerHTML = "";
+      if (!monthPicker.value) return;
+
+      const [yearStr, monthStr] = monthPicker.value.split("-");
+      const year = parseInt(yearStr, 10);
+      const month = parseInt(monthStr, 10);
+
+      const firstDay = new Date(year, month - 1, 1);
+      const lastDate = new Date(year, month, 0).getDate();
+
+      const buddhistYear = year + 543;
+      calendarCaption.textContent = `เดือน ${thaiMonthsShort[month - 1]} ${buddhistYear}`;
+
+      renderHolidayList(year, month);
+
+      let row = document.createElement("tr");
+      // เติมช่องว่างก่อนถึงวันแรกของเดือน
+      for (let i = 0; i < firstDay.getDay(); i++) {
+        const emptyCell = document.createElement("td");
+        emptyCell.className = "empty-day";
+        row.appendChild(emptyCell);
+      }
+
+      for (let date = 1; date <= lastDate; date++) {
+        const currentDate = new Date(year, month - 1, date);
+        const dayOfWeek = currentDate.getDay(); // 0 = อา, 6 = ส
+
+        if (row.children.length === 7) {
+          calendarBody.appendChild(row);
+          row = document.createElement("tr");
+        }
+
+        const cell = document.createElement("td");
+        const cellInner = document.createElement("div");
+        cellInner.className = "day-cell-inner";
+
+        // เลือกโซน (วนตามจำนวนวัน)
+        let zoneText = "-";
+        if (zones.length > 0) {
+          const index = (date - 1) % zones.length;
+          zoneText = zones[index];
+        }
+        const isoDate = `${year}-${String(month).padStart(2, "0")}-${String(
+          date
+        ).padStart(2, "0")}`;
+        const holidayNames = getHolidayNames(isoDate);
+        const displayZone = customEntries[isoDate] ?? zoneText;
+
+        const dayZone = document.createElement("div");
+        dayZone.className = "day-zone";
+        dayZone.textContent = displayZone;
+        if (customEntries[isoDate]) {
+          dayZone.classList.add("custom-entry");
+        }
+
+        const dayDate = document.createElement("div");
+        dayDate.className = "day-date";
+        dayDate.textContent = `${date}`;
+
+        const dayHeader = document.createElement("div");
+        dayHeader.className = "day-header";
+        dayHeader.appendChild(dayDate);
+        holidayNames.forEach((name) => {
+          const badge = document.createElement("span");
+          badge.className = "holiday-badge";
+          badge.textContent = name;
+          dayHeader.appendChild(badge);
+        });
+
+        cellInner.appendChild(dayHeader);
+        cellInner.appendChild(dayZone);
+
+        cell.addEventListener("click", () => {
+          const currentValue = customEntries[isoDate] ?? zoneText;
+          const input = prompt("ระบุจุดที่ปฏิบัติงานของวันนี้", currentValue);
+          if (input === null) return;
+          const trimmed = input.trim();
+          if (trimmed === "") {
+            delete customEntries[isoDate];
+          } else {
+            customEntries[isoDate] = trimmed;
+          }
+          saveState();
+          generateCalendar();
+        });
+
+        // เช็ควันหยุด
+        if (dayOfWeek === 6) {
+          cell.classList.add("saturday");
+        }
+        if (holidayNames.length > 0) {
+          cell.classList.add("holiday");
+        }
+
+        cell.appendChild(cellInner);
+        row.appendChild(cell);
+      }
+
+      if (row.children.length > 0) {
+        // เติมช่องว่างให้ครบ 7 วัน
+        while (row.children.length < 7) {
+          const emptyCell = document.createElement("td");
+          emptyCell.className = "empty-day";
+          row.appendChild(emptyCell);
+        }
+        calendarBody.appendChild(row);
+      }
+    }
+
+    function renderHolidayList(year, month) {
+      const buddhistYear = year + 543;
+      const monthStr = String(month).padStart(2, "0");
+
+      const allEntries = [];
+      Object.entries(thaiHolidays).forEach(([iso, name]) => {
+        if (iso.startsWith(`${year}-${monthStr}`)) {
+          const [, , day] = iso.split("-");
+          allEntries.push({ day: parseInt(day, 10), name, source: "thai" });
+        }
+      });
+      Object.entries(internationalHolidays).forEach(([iso, name]) => {
+        if (iso.startsWith(`${year}-${monthStr}`)) {
+          const [, , day] = iso.split("-");
+          allEntries.push({ day: parseInt(day, 10), name, source: "global" });
+        }
+      });
+
+      allEntries.sort((a, b) => a.day - b.day);
+
+      holidayList.innerHTML = "";
+
+      if (allEntries.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "เดือนนี้ไม่มีวันสำคัญที่บันทึกไว้";
+        holidayList.appendChild(li);
+        return;
+      }
+
+      allEntries.forEach((item) => {
+        const li = document.createElement("li");
+        const dateSpan = document.createElement("span");
+        dateSpan.className = "holiday-item-date";
+        dateSpan.textContent = `${item.day} ${thaiMonthsShort[month - 1]} ${buddhistYear}`;
+        li.appendChild(dateSpan);
+        li.appendChild(document.createTextNode(item.name));
+        holidayList.appendChild(li);
+      });
+    }
+
+    generateBtn.addEventListener("click", () => {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      monthPicker.value = `${yyyy}-${mm}`;
+      saveState();
+      generateCalendar();
+    });
+    prevMonthBtn.addEventListener("click", () => changeMonth(-1));
+    nextMonthBtn.addEventListener("click", () => changeMonth(1));
+    monthPicker.addEventListener("change", () => {
+      saveState();
+      generateCalendar();
+    });
+    downloadImgBtn.addEventListener("click", async () => {
+      const target = document.querySelector(".main-content");
+      if (!target || typeof html2canvas === "undefined") return;
+      const canvas = await html2canvas(target, { scale: 2, useCORS: true, backgroundColor: null });
+      const link = document.createElement("a");
+      link.download = `calendar-${monthPicker.value || "current"}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    init();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</body>
+</html>
